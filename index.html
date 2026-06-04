@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>हिंदी Python संकलक</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --saffron: #FF9933;
+      --saffron-light: #fff3e0;
+      --saffron-dark: #e65c00;
+      --navy: #1a1f2e;
+      --navy-mid: #242938;
+      --navy-panel: #1e2333;
+      --navy-border: #2e3550;
+      --green-india: #138808;
+      --text-main: #e8eaf0;
+      --text-muted: #8892a4;
+      --text-dim: #556070;
+      --success: #4caf8a;
+      --error: #f06060;
+      --font-code: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', monospace;
+      --font-ui: 'Noto Sans Devanagari', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    body {
+      background: var(--navy);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Top Bar ── */
+    header {
+      background: var(--navy-mid);
+      border-bottom: 1px solid var(--navy-border);
+      padding: 0 20px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-flag { font-size: 26px; line-height: 1; }
+    .brand-text { line-height: 1.2; }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--saffron);
+      letter-spacing: 0.01em;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: var(--font-ui);
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      font-weight: 500;
+    }
+    .btn-run {
+      background: var(--saffron);
+      color: #1a0a00;
+      border-color: var(--saffron);
+    }
+    .btn-run:hover { background: #ffaa55; }
+    .btn-run:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary {
+      background: transparent;
+      color: var(--text-muted);
+      border-color: var(--navy-border);
+    }
+    .btn-secondary:hover { background: var(--navy-panel); color: var(--text-main); }
+    #statusPill {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: var(--navy-panel);
+      border: 1px solid var(--navy-border);
+      color: var(--text-dim);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* ── Layout ── */
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 12px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* ── Examples bar ── */
+    .examples-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .examples-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .ex-chip {
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--navy-border);
+      background: var(--navy-panel);
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: var(--font-ui);
+      transition: all 0.15s;
+    }
+    .ex-chip:hover { border-color: var(--saffron); color: var(--saffron); }
+
+    /* ── Editor Grid ── */
+    .editor-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-radius: 10px;
+      border: 1px solid var(--navy-border);
+      overflow: hidden;
+      background: var(--navy-panel);
+    }
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 320px;
+    }
+    .panel:first-child {
+      border-right: 1px solid var(--navy-border);
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--navy-mid);
+      border-bottom: 1px solid var(--navy-border);
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .panel-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--saffron);
+    }
+    .panel-dot.blue { background: #5b8af0; }
+
+    #hindiEditor {
+      flex: 1;
+      resize: none;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text-main);
+      font-family: var(--font-code);
+      font-size: 13.5px;
+      line-height: 1.8;
+      padding: 16px 18px;
+      width: 100%;
+      caret-color: var(--saffron);
+    }
+    #hindiEditor::placeholder { color: var(--text-dim); }
+    #hindiEditor::selection { background: rgba(255,153,51,0.25); }
+
+    #pythonView {
+      flex: 1;
+      font-family: var(--font-code);
+      font-size: 13.5px;
+      line-height: 1.8;
+      padding: 16px 18px;
+      color: #8892a4;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow: auto;
+    }
+
+    /* ── Output Console ── */
+    .console {
+      border: 1px solid var(--navy-border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--navy-panel);
+    }
+    .console-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: var(--navy-mid);
+      border-bottom: 1px solid var(--navy-border);
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    #output {
+      padding: 16px 18px;
+      font-family: var(--font-code);
+      font-size: 13.5px;
+      line-height: 1.8;
+      color: var(--success);
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow: auto;
+      min-height: 80px;
+      max-height: 260px;
+    }
+    #output.error-output { color: var(--error); }
+
+    /* ── Keyword Reference ── */
+    .kw-section {
+      border: 1px solid var(--navy-border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .kw-section-header {
+      padding: 10px 16px;
+      background: var(--navy-mid);
+      border-bottom: 1px solid var(--navy-border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .kw-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      background: var(--navy-panel);
+    }
+    .kw-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--navy-border);
+      border-right: 1px solid var(--navy-border);
+      gap: 10px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .kw-item:hover { background: rgba(255,153,51,0.06); }
+    .kw-hindi {
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--saffron);
+    }
+    .kw-arrow { color: var(--text-dim); font-size: 11px; }
+    .kw-python {
+      font-family: var(--font-code);
+      font-size: 12px;
+      color: #5b8af0;
+    }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 14px;
+      font-size: 12px;
+      color: var(--text-dim);
+      border-top: 1px solid var(--navy-border);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--navy-border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+    @media (max-width: 720px) {
+      .editor-grid { grid-template-columns: 1fr; }
+      .panel:first-child { border-right: none; border-bottom: 1px solid var(--navy-border); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-flag">🇮🇳</span>
+    <div class="brand-text">
+      <div class="brand-title">हिंदी Python संकलक</div>
+      <div class="brand-sub">Hindi Python Compiler</div>
+    </div>
+  </div>
+  <div class="toolbar">
+    <span id="statusPill">तैयार</span>
+    <button class="btn btn-secondary" onclick="clearAll()">⌫ साफ करें</button>
+    <button class="btn btn-run" id="runBtn" onclick="translateAndRun()">▶ चलाएं (Run)</button>
+  </div>
+</header>
+
+<main class="workspace">
+
+  <div class="examples-bar">
+    <span class="examples-label">📂 उदाहरण लोड करें:</span>
+    <button class="ex-chip" onclick="loadExample('hello')">नमस्ते दुनिया</button>
+    <button class="ex-chip" onclick="loadExample('loop')">लूप (Loop)</button>
+    <button class="ex-chip" onclick="loadExample('ifelse')">अगर-वरना</button>
+    <button class="ex-chip" onclick="loadExample('factorial')">फैक्टोरियल</button>
+    <button class="ex-chip" onclick="loadExample('fizzbuzz')">FizzBuzz</button>
+    <button class="ex-chip" onclick="loadExample('list_ops')">सूची (List)</button>
+    <button class="ex-chip" onclick="loadExample('function')">फंक्शन</button>
+  </div>
+
+  <div class="editor-grid">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-dot"></div>
+        हिंदी कोड — Hindi Code
+      </div>
+      <textarea id="hindiEditor" spellcheck="false"
+        placeholder="यहाँ हिंदी में Python लिखें...
+
+उदाहरण:
+के_लिए i में श्रेणी(5):
+    प्रिंट(i)"></textarea>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-dot blue"></div>
+        अनुवादित Python कोड — Translated
+      </div>
+      <pre id="pythonView"></pre>
+    </div>
+  </div>
+
+  <div class="console">
+    <div class="console-header">
+      <span>⬛ आउटपुट — Output</span>
+      <button class="btn btn-secondary" style="padding:3px 10px;font-size:11px;"
+              onclick="clearOutput()">साफ</button>
+    </div>
+    <pre id="output">कोड लिखें और ▶ चलाएं दबाएं...</pre>
+  </div>
+
+  <div class="kw-section">
+    <div class="kw-section-header">
+      📖 हिंदी → Python शब्द सूची (Keyword Reference)
+    </div>
+    <div class="kw-grid" id="kwGrid"></div>
+  </div>
+
+</main>
+
+<footer>
+  हिंदी Python संकलक &nbsp;|&nbsp; Powered by Skulpt (Python in Browser) &nbsp;|&nbsp; Internet required for first load
+</footer>
+
+<script>
+/* ── Hindi → Python keyword map (order matters: longer phrases first) ── */
+const KEYWORDS = [
+  ['वरना_अगर',  'elif'],
+  ['के_लिए',   'for'],
+  ['है_नहीं',  'is not'],
+  ['कोई_नहीं', 'None'],
+  ['अगर',      'if'],
+  ['वरना',     'else'],
+  ['जबकि',     'while'],
+  ['में',      'in'],
+  ['सच',       'True'],
+  ['झूठ',      'False'],
+  ['और',       'and'],
+  ['या',       'or'],
+  ['नहीं',     'not'],
+  ['प्रिंट',   'print'],
+  ['इनपुट',    'input'],
+  ['वापस',     'return'],
+  ['फंक्शन',   'def'],
+  ['वर्ग',     'class'],
+  ['आयात',     'import'],
+  ['से',       'from'],
+  ['पास',      'pass'],
+  ['तोड़',     'break'],
+  ['जारी',     'continue'],
+  ['उठाओ',     'raise'],
+  ['कोशिश',    'try'],
+  ['पकड़',     'except'],
+  ['अंततः',    'finally'],
+  ['लंबाई',    'len'],
+  ['श्रेणी',   'range'],
+  ['सूची',     'list'],
+  ['शब्दकोश',  'dict'],
+  ['पूर्णांक', 'int'],
+  ['दशमलव',    'float'],
+  ['स्ट्रिंग', 'str'],
+  ['वैश्विक',  'global'],
+  ['है',       'is'],
+  ['लैम्बडा',  'lambda'],
+];
+
+/* ── Example programs ── */
+const EXAMPLES = {
+  hello: `प्रिंट("नमस्ते दुनिया!")
+प्रिंट("Hello from हिंदी Python!")
+प्रिंट("यह एक हिंदी Python संकलक है।")`,
+
+  loop: `प्रिंट("1 से 10 तक की संख्याएँ:")
+के_लिए i में श्रेणी(1, 11):
+    प्रिंट(i, end=" ")
+प्रिंट()
+प्रिंट("सम संख्याएँ:")
+के_लिए i में श्रेणी(2, 11, 2):
+    प्रिंट(i, end=" ")`,
+
+  ifelse: `संख्या = 75
+
+अगर संख्या >= 90:
+    प्रिंट("ग्रेड: A")
+वरना_अगर संख्या >= 75:
+    प्रिंट("ग्रेड: B")
+वरना_अगर संख्या >= 60:
+    प्रिंट("ग्रेड: C")
+वरना:
+    प्रिंट("ग्रेड: F")
+
+अगर संख्या % 2 == 0:
+    प्रिंट(संख्या, "सम संख्या है")
+वरना:
+    प्रिंट(संख्या, "विषम संख्या है")`,
+
+  factorial: `फंक्शन फैक्टोरियल(n):
+    अगर n <= 1:
+        वापस 1
+    वरना:
+        वापस n * फैक्टोरियल(n - 1)
+
+के_लिए i में श्रेणी(1, 9):
+    प्रिंट(i, "! =", फैक्टोरियल(i))`,
+
+  fizzbuzz: `प्रिंट("FizzBuzz (1 से 20):")
+के_लिए i में श्रेणी(1, 21):
+    अगर i % 15 == 0:
+        प्रिंट("FizzBuzz")
+    वरना_अगर i % 3 == 0:
+        प्रिंट("Fizz")
+    वरना_अगर i % 5 == 0:
+        प्रिंट("Buzz")
+    वरना:
+        प्रिंट(i)`,
+
+  list_ops: `फल = ["आम", "केला", "सेब", "अंगूर"]
+प्रिंट("फलों की सूची:", फल)
+प्रिंट("कुल फल:", लंबाई(फल))
+
+फल.append("संतरा")
+प्रिंट("संतरा जोड़ा:", फल)
+
+के_लिए फ़ल में फल:
+    प्रिंट("-", फ़ल)`,
+
+  function: `फंक्शन जोड़(a, b):
+    वापस a + b
+
+फंक्शन गुणा(a, b):
+    वापस a * b
+
+फंक्शन नमस्ते(नाम):
+    प्रिंट("नमस्ते,", नाम, "!")
+
+नमस्ते("Rahul")
+नमस्ते("Priya")
+प्रिंट("5 + 3 =", जोड़(5, 3))
+प्रिंट("4 × 7 =", गुणा(4, 7))`,
+};
+
+/* ── Tokenizer: avoid replacing inside strings/comments ── */
+function tokenizeLine(line) {
+  const segs = [];
+  let i = 0, cur = '';
+  while (i < line.length) {
+    if (line[i] === '#') {
+      if (cur) segs.push({ t: 'code', v: cur });
+      segs.push({ t: 'comment', v: line.slice(i) });
+      return segs;
+    }
+    if (line[i] === '"' || line[i] === "'") {
+      if (cur) segs.push({ t: 'code', v: cur });
+      cur = '';
+      const q = line[i];
+      let s = q;
+      i++;
+      while (i < line.length) {
+        s += line[i];
+        if (line[i] === '\\') { i++; if (i < line.length) { s += line[i]; } }
+        else if (line[i] === q) { i++; break; }
+        i++;
+      }
+      segs.push({ t: 'string', v: s });
+      continue;
+    }
+    cur += line[i];
+    i++;
+  }
+  if (cur) segs.push({ t: 'code', v: cur });
+  return segs;
+}
+
+function translateSegment(s) {
+  for (const [hindi, python] of KEYWORDS) {
+    const esc = hindi.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(?<![\\u0900-\\u097F\\w])${esc}(?![\\u0900-\\u097F\\w])`, 'g');
+    s = s.replace(re, python);
+  }
+  return s;
+}
+
+function translate(code) {
+  return code.split('\n').map(line => {
+    return tokenizeLine(line).map(seg =>
+      seg.t === 'code' ? translateSegment(seg.v) : seg.v
+    ).join('');
+  }).join('\n');
+}
+
+/* ── UI helpers ── */
+function updateTranslation() {
+  const t = translate(document.getElementById('hindiEditor').value);
+  document.getElementById('pythonView').textContent = t;
+}
+
+function clearOutput() {
+  const el = document.getElementById('output');
+  el.textContent = 'कोड लिखें और ▶ चलाएं दबाएं...';
+  el.className = '';
+}
+
+function clearAll() {
+  document.getElementById('hindiEditor').value = '';
+  document.getElementById('pythonView').textContent = '';
+  clearOutput();
+  setStatus('तैयार', '');
+}
+
+function loadExample(key) {
+  document.getElementById('hindiEditor').value = EXAMPLES[key] || '';
+  updateTranslation();
+}
+
+function setStatus(text, color) {
+  const p = document.getElementById('statusPill');
+  p.textContent = text;
+  p.style.color = color || '';
+}
+
+/* ── Skulpt execution ── */
+function builtinRead(x) {
+  if (Sk.builtinFiles && Sk.builtinFiles.files[x] !== undefined)
+    return Sk.builtinFiles.files[x];
+  throw new Error("File not found: '" + x + "'");
+}
+
+async function translateAndRun() {
+  const hindiCode = document.getElementById('hindiEditor').value.trim();
+  if (!hindiCode) {
+    document.getElementById('output').textContent = '⚠ कृपया पहले कोड लिखें।';
+    document.getElementById('output').className = 'error-output';
+    return;
+  }
+
+  const pythonCode = translate(hindiCode);
+  document.getElementById('pythonView').textContent = pythonCode;
+
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  setStatus('चल रहा है…', '#FF9933');
+
+  const outEl = document.getElementById('output');
+  outEl.textContent = '';
+  outEl.className = '';
+
+  let outputBuffer = '';
+
+  Sk.configure({
+    output(text) {
+      outputBuffer += text;
+      outEl.textContent = outputBuffer;
+    },
+    read: builtinRead,
+    __future__: Sk.python3,
+  });
+
+  try {
+    await Sk.misceval.asyncToPromise(() =>
+      Sk.importMainWithBody('<stdin>', false, pythonCode, true)
+    );
+    if (!outputBuffer) outEl.textContent = '(कोई print आउटपुट नहीं)';
+    setStatus('✓ सफल', '#4caf8a');
+  } catch (err) {
+    outEl.textContent = '⚠ त्रुटि (Error):\n' + err.toString();
+    outEl.className = 'error-output';
+    setStatus('✗ त्रुटि', '#f06060');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ── Build keyword reference grid ── */
+function buildKwGrid() {
+  const grid = document.getElementById('kwGrid');
+  KEYWORDS.forEach(([h, p]) => {
+    const div = document.createElement('div');
+    div.className = 'kw-item';
+    div.title = `Click to insert: ${h}`;
+    div.onclick = () => {
+      const ta = document.getElementById('hindiEditor');
+      const pos = ta.selectionStart;
+      const val = ta.value;
+      ta.value = val.slice(0, pos) + h + val.slice(ta.selectionEnd);
+      ta.selectionStart = ta.selectionEnd = pos + h.length;
+      ta.focus();
+      updateTranslation();
+    };
+    div.innerHTML = `
+      <span class="kw-hindi">${h}</span>
+      <span class="kw-arrow">→</span>
+      <span class="kw-python">${p}</span>`;
+    grid.appendChild(div);
+  });
+}
+
+/* ── Init ── */
+document.getElementById('hindiEditor').addEventListener('input', updateTranslation);
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    translateAndRun();
+  }
+});
+
+buildKwGrid();
+loadExample('factorial');
+</script>
+</body>
+</html>
